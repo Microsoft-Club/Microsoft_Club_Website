@@ -96,6 +96,10 @@ export type Blog = {
   author: string;
   tags: string[];
   createdAt: string;
+  authorImage: string;
+  instagramUrl: string | null;
+  linkedinUrl: string | null;
+  slug?: string | null;
 };
 
 export type WaitingListEntry = {

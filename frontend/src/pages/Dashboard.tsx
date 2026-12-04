@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import PixelButton from '../components/PixelButton';
 import WindowCard from '../components/WindowCard';
 import { api } from '../services/api';
 import type { Event, Podcast, Member, Project, Blog, WaitingListEntry } from '../services/api';
 import { resolveImageUrl } from '../utils/image';
+import { getAdminRole, getAllowedTabs, TAB_LABELS } from '../utils/auth';
+import type { DashboardTab } from '../utils/auth';
 import ReactQuill from 'react-quill';
 
 import 'react-quill/dist/quill.snow.css';
@@ -26,6 +28,16 @@ const csvCell = (value: string | number) => {
 const Dashboard = () => {
   const navigate = useNavigate();
   const email = localStorage.getItem('mcg_admin_email');
+
+
+  // Role-based access: each role only sees its own tabs
+  const role = getAdminRole();
+  const allowedTabs = getAllowedTabs(role);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab') as DashboardTab | null;
+  const activeTab: DashboardTab | null =
+    requestedTab && allowedTabs.includes(requestedTab) ? requestedTab : allowedTabs[0] ?? null;
+  const canAccess = (tab: DashboardTab) => allowedTabs.includes(tab);
 
   const [events, setEvents] = useState<Event[]>([]);
   const [loadingEvents, setLoadingEvents] = useState(false);
@@ -232,12 +244,13 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
-    loadWaitingList();
-    loadEvents();
-    loadPodcasts();
-    loadMembers();
-    loadProjects();
-    loadBlogs();
+    // Only fetch data for tabs this role is allowed to use
+    if (canAccess('waitingList')) loadWaitingList();
+    if (canAccess('events')) loadEvents();
+    if (canAccess('podcasts')) loadPodcasts();
+    if (canAccess('members')) loadMembers();
+    if (canAccess('projects')) loadProjects();
+    if (canAccess('blogs')) loadBlogs();
   }, []);
 
 
@@ -696,22 +709,43 @@ const Dashboard = () => {
         <h1 className="text-xl font-semibold mb-2">Admin Dashboard</h1>
         <div className="flex items-center gap-3">
           {email && (
-            <span className="text-xs text-gray-600">Logged in as {email}</span>
+            <span className="text-xs text-gray-600">
+              Logged in as {role ? ` ${role}` : ''} Admin
+            </span>
           )}
           <PixelButton label="Logout" onClick={handleLogout} />
         </div>
       </div>
 
+      {/* Tab bar: only the tabs this role can access are shown */}
+      <nav className="flex flex-wrap gap-2" aria-label="Dashboard sections">
+        {allowedTabs.map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => setSearchParams({ tab })}
+            className={`px-4 py-2 text-xs md:text-sm font-display border-2 border-black transition ${
+              activeTab === tab
+                ? 'bg-blue text-white'
+                : 'bg-white text-black hover:bg-paper-2'
+            }`}
+          >
+            {TAB_LABELS[tab]}
+          </button>
+        ))}
+      </nav>
+
+      {activeTab === 'waitingList' && (
       <WindowCard title="Inductions Waiting List">
 
         <div className="space-y-4">
           {/* Header Bar with Accordion & Quick Stats */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-lightBg border border-black p-3">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-paper-2 border border-black p-3">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-heading font-bold text-gray-800">
+              <span className="font-display font-bold text-gray-800">
                 Applicants:
               </span>
-              <span className="bg-primaryDark text-white px-2 py-0.5 rounded font-mono font-semibold">
+              <span className="bg-navy text-white px-2 py-0.5 rounded font-mono font-semibold">
                 Total: {waitingList.length}
               </span>
               <span className="bg-purple-600 text-white px-2 py-0.5 rounded font-mono">
@@ -803,15 +837,15 @@ const Dashboard = () => {
                 <div className="overflow-x-auto border border-black shadow-sm">
                   <table className="w-full text-left text-xs border-collapse bg-white">
                     <thead>
-                      <tr className="bg-primaryDark text-white border-b border-black text-[11px]">
-                        <th className="p-2 border-r border-gray-600 font-heading">#</th>
-                        <th className="p-2 border-r border-gray-600 font-heading">Name</th>
-                        <th className="p-2 border-r border-gray-600 font-heading">GIKI Email</th>
-                        <th className="p-2 border-r border-gray-600 font-heading">Phone / WhatsApp</th>
-                        <th className="p-2 border-r border-gray-600 font-heading">Batch</th>
-                        <th className="p-2 border-r border-gray-600 font-heading">Faculty</th>
-                        <th className="p-2 border-r border-gray-600 font-heading">Registered</th>
-                        <th className="p-2 text-center font-heading">Action</th>
+                      <tr className="bg-navy text-white border-b border-black text-[11px]">
+                        <th className="p-2 border-r border-gray-600 font-display">#</th>
+                        <th className="p-2 border-r border-gray-600 font-display">Name</th>
+                        <th className="p-2 border-r border-gray-600 font-display">GIKI Email</th>
+                        <th className="p-2 border-r border-gray-600 font-display">Phone / WhatsApp</th>
+                        <th className="p-2 border-r border-gray-600 font-display">Batch</th>
+                        <th className="p-2 border-r border-gray-600 font-display">Faculty</th>
+                        <th className="p-2 border-r border-gray-600 font-display">Registered</th>
+                        <th className="p-2 text-center font-display">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
@@ -846,7 +880,7 @@ const Dashboard = () => {
                           </td>
                           <td className="p-2 border-r border-gray-200 whitespace-nowrap">
                             <span
-                              className={`inline-block px-2 py-0.5 rounded text-[10px] font-heading font-semibold ${
+                              className={`inline-block px-2 py-0.5 rounded text-[10px] font-display font-semibold ${
                                 entry.batch === 'Batch 36'
                                   ? 'bg-emerald-100 text-emerald-800 border border-emerald-400'
                                   : 'bg-purple-100 text-purple-800 border border-purple-400'
@@ -884,7 +918,9 @@ const Dashboard = () => {
           )}
         </div>
       </WindowCard>
+      )}
 
+      {activeTab === 'events' && (
       <WindowCard title="Events Manager">
 
         <div className="grid gap-6 md:grid-cols-2">
@@ -1046,7 +1082,7 @@ const Dashboard = () => {
           <div className="space-y-2">
             <button
               type="button"
-              className="w-full flex items-center justify-between text-xs font-semibold bg-lightBg border border-black px-2 py-1"
+              className="w-full flex items-center justify-between text-xs font-semibold bg-paper-2 border border-black px-2 py-1"
               onClick={() => setEventsListOpen((v) => !v)}
             >
               <span>Existing Events</span>
@@ -1099,7 +1135,9 @@ const Dashboard = () => {
           </div>
         </div>
       </WindowCard>
+      )}
 
+      {activeTab === 'podcasts' && (
       <WindowCard title="Logikal Podcast Manager">
         <div className="grid gap-6 md:grid-cols-2">
           <form
@@ -1255,7 +1293,7 @@ const Dashboard = () => {
           <div className="space-y-2">
             <button
               type="button"
-              className="w-full flex items-center justify-between text-xs font-semibold bg-lightBg border border-black px-2 py-1"
+              className="w-full flex items-center justify-between text-xs font-semibold bg-paper-2 border border-black px-2 py-1"
               onClick={() => setEpisodesListOpen((v) => !v)}
             >
               <span>Episodes</span>
@@ -1323,7 +1361,9 @@ const Dashboard = () => {
           </div>
         </div>
       </WindowCard>
+      )}
 
+      {activeTab === 'members' && (
       <WindowCard title="Members Manager">
         <div className="grid gap-6 md:grid-cols-2">
           <form onSubmit={handleMemberSubmit} className="space-y-3">
@@ -1568,7 +1608,7 @@ const Dashboard = () => {
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
-                className="flex-1 flex items-center justify-between text-xs font-semibold bg-lightBg border border-black px-2 py-1"
+                className="flex-1 flex items-center justify-between text-xs font-semibold bg-paper-2 border border-black px-2 py-1"
                 onClick={() => setMembersListOpen((v) => !v)}
               >
                 <span>Existing Members ({members.length})</span>
@@ -1749,7 +1789,9 @@ const Dashboard = () => {
           </div>
         </div>
       </WindowCard>
+      )}
 
+      {activeTab === 'projects' && (
       <WindowCard title="Projects Manager">
         <div className="grid gap-6 md:grid-cols-2">
           <form onSubmit={handleProjectSubmit} className="space-y-3">
@@ -1883,7 +1925,7 @@ const Dashboard = () => {
           <div className="space-y-2">
             <button
               type="button"
-              className="w-full flex items-center justify-between text-xs font-semibold bg-lightBg border border-black px-2 py-1"
+              className="w-full flex items-center justify-between text-xs font-semibold bg-paper-2 border border-black px-2 py-1"
               onClick={() => setProjectsListOpen((v) => !v)}
             >
               <span>Existing Projects</span>
@@ -1938,7 +1980,9 @@ const Dashboard = () => {
           </div>
         </div>
       </WindowCard>
+      )}
 
+      {activeTab === 'blogs' && (
       <WindowCard title="Blogs Manager">
         <div className="grid gap-6 md:grid-cols-2">
           <form onSubmit={handleBlogSubmit} className="space-y-3">
@@ -2031,7 +2075,7 @@ const Dashboard = () => {
           <div className="space-y-2">
             <button
               type="button"
-              className="w-full flex items-center justify-between text-xs font-semibold bg-lightBg border border-black px-2 py-1"
+              className="w-full flex items-center justify-between text-xs font-semibold bg-paper-2 border border-black px-2 py-1"
               onClick={() => setBlogsListOpen((v) => !v)}
             >
               <span>Existing Blogs</span>
@@ -2084,6 +2128,7 @@ const Dashboard = () => {
           </div>
         </div>
       </WindowCard>
+      )}
     </div>
   );
 };
