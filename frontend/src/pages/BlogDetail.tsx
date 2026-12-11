@@ -4,6 +4,8 @@ import WindowCard from '../components/WindowCard';
 import Seo from '../components/Seo';
 import { api } from '../services/api';
 import type { Blog } from '../services/api';
+import { resolveImageUrl } from '../utils/image';
+import { socialProfileUrl } from '../utils/url';
 
 const ALLOWED_BLOG_TAGS = new Set([
   'p',
@@ -53,6 +55,59 @@ const sanitizeBlogHtml = (html: string) => {
   });
 
   return parsed.body.innerHTML;
+};
+
+const AUTHOR_PLACEHOLDER = '/blog-author-placeholder.svg';
+
+const AuthorByline = ({ blog }: { blog: Blog }) => {
+  const photo = resolveImageUrl(blog.authorImage || AUTHOR_PLACEHOLDER);
+  const linkedin = socialProfileUrl(blog.linkedinUrl, 'linkedin.com');
+  const instagram = socialProfileUrl(blog.instagramUrl, 'instagram.com');
+  const posted = blog.createdAt ? new Date(blog.createdAt).toLocaleDateString() : '—';
+
+  return (
+    <div className="flex items-center gap-3 mb-4">
+      <img
+        src={photo}
+        alt=""
+        width={48}
+        height={48}
+        className="h-12 w-12 shrink-0 border-2 border-black object-cover bg-[#1E3A8A]"
+      />
+      <div className="min-w-0">
+        <p className="text-sm font-bold leading-tight">{blog.author}</p>
+        <p className="text-xs text-gray-800 mt-0.5">{posted}</p>
+        {(linkedin || instagram) && (
+          <div className="flex flex-wrap gap-2 mt-2">
+            {linkedin && (
+              <a
+                href={linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 border-2 border-black bg-white shadow-retro"
+              >
+                <i className="icon-social-linkedin" aria-hidden="true" />
+                LinkedIn
+                <span className="sr-only"> profile of {blog.author}</span>
+              </a>
+            )}
+            {instagram && (
+              <a
+                href={instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 border-2 border-black bg-white shadow-retro"
+              >
+                <i className="icon-social-instagram" aria-hidden="true" />
+                Instagram
+                <span className="sr-only"> profile of {blog.author}</span>
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 };
 
 const BlogDetail = () => {
@@ -109,12 +164,7 @@ const BlogDetail = () => {
         {!loading && !error && blog && (
           <article className="font-body">
             <div className="bg-[#fef9c3] border-retro border-black rounded-retro shadow-retro p-5 md:p-6">
-              <p className="text-xs text-gray-800 mb-3">
-                By {blog.author} •{' '}
-                {blog.createdAt
-                  ? new Date(blog.createdAt).toLocaleDateString()
-                  : '—'}
-              </p>
+              <AuthorByline blog={blog} />
               {blog.tags && blog.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1 mb-4">
                   {blog.tags.map((t) => (
