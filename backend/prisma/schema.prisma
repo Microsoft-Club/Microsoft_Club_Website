@@ -78,6 +78,18 @@ model Podcast {
   updatedAt   DateTime @updatedAt
 }
 
+model Collaboration {
+  id           Int      @id @default(autoincrement())
+  name         String
+  description  String?
+  logoUrl      String?
+  websiteUrl   String?
+  date         DateTime?
+  displayOrder Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
 model Blog {
   id          Int      @id @default(autoincrement())
   title       String

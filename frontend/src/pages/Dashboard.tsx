@@ -4,7 +4,15 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import PixelButton from '../components/PixelButton';
 import WindowCard from '../components/WindowCard';
 import { api } from '../services/api';
-import type { Event, Podcast, Member, Project, Blog, WaitingListEntry } from '../services/api';
+import type {
+  Event,
+  Podcast,
+  Member,
+  Project,
+  Blog,
+  Collaboration,
+  WaitingListEntry,
+} from '../services/api';
 import { resolveImageUrl } from '../utils/image';
 import { getAdminRole, getAllowedTabs, TAB_LABELS } from '../utils/auth';
 import type { DashboardTab } from '../utils/auth';
@@ -113,6 +121,20 @@ const Dashboard = () => {
   const [savingProject, setSavingProject] = useState(false);
   const [projectError, setProjectError] = useState<string | null>(null);
 
+  const [collaborations, setCollaborations] = useState<Collaboration[]>([]);
+  const [loadingCollaborations, setLoadingCollaborations] = useState(false);
+  const [collaborationForm, setCollaborationForm] = useState({
+    name: '',
+    description: '',
+    logoUrl: '',
+    websiteUrl: '',
+    date: '',
+    displayOrder: '',
+  });
+  const [editingCollaborationId, setEditingCollaborationId] = useState<number | null>(null);
+  const [savingCollaboration, setSavingCollaboration] = useState(false);
+  const [collaborationError, setCollaborationError] = useState<string | null>(null);
+
   const [blogs, setBlogs] = useState<Blog[]>([]);
   const [loadingBlogs, setLoadingBlogs] = useState(false);
   const [blogForm, setBlogForm] = useState<{
@@ -136,6 +158,7 @@ const Dashboard = () => {
   const [episodesListOpen, setEpisodesListOpen] = useState(true);
   const [membersListOpen, setMembersListOpen] = useState(true);
   const [projectsListOpen, setProjectsListOpen] = useState(true);
+  const [collaborationsListOpen, setCollaborationsListOpen] = useState(true);
   const [blogsListOpen, setBlogsListOpen] = useState(true);
 
   // Inductions Waiting List state
@@ -250,6 +273,7 @@ const Dashboard = () => {
     if (canAccess('podcasts')) loadPodcasts();
     if (canAccess('members')) loadMembers();
     if (canAccess('projects')) loadProjects();
+    if (canAccess('partners')) loadCollaborations();
     if (canAccess('blogs')) loadBlogs();
   }, []);
 
@@ -287,6 +311,18 @@ const Dashboard = () => {
       setProjectError('Failed to load projects.');
     } finally {
       setLoadingProjects(false);
+    }
+  };
+
+  const loadCollaborations = async () => {
+    setLoadingCollaborations(true);
+    try {
+      const res = await api.get<Collaboration[]>('/api/collaborations');
+      setCollaborations(res.data);
+    } catch {
+      setCollaborationError('Failed to load partners.');
+    } finally {
+      setLoadingCollaborations(false);
     }
   };
 
@@ -343,6 +379,18 @@ const Dashboard = () => {
       imagesText: '',
     });
     setEditingProjectId(null);
+  };
+
+  const resetCollaborationForm = () => {
+    setCollaborationForm({
+      name: '',
+      description: '',
+      logoUrl: '',
+      websiteUrl: '',
+      date: '',
+      displayOrder: '',
+    });
+    setEditingCollaborationId(null);
   };
 
   const resetBlogForm = () => {
@@ -498,6 +546,73 @@ const Dashboard = () => {
       setProjectError('Failed to save project.');
     } finally {
       setSavingProject(false);
+    }
+  };
+
+  const handleCollaborationSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavingCollaboration(true);
+    setCollaborationError(null);
+
+    const payload = {
+      name: collaborationForm.name.trim(),
+      description: collaborationForm.description.trim() || null,
+      logoUrl: collaborationForm.logoUrl.trim() || null,
+      websiteUrl: collaborationForm.websiteUrl.trim() || null,
+      date: collaborationForm.date
+        ? new Date(`${collaborationForm.date}T00:00:00.000Z`).toISOString()
+        : null,
+      displayOrder: collaborationForm.displayOrder
+        ? Number(collaborationForm.displayOrder)
+        : null,
+    };
+
+    try {
+      if (editingCollaborationId !== null) {
+        await api.put(
+          `/api/collaborations/${editingCollaborationId}`,
+          payload
+        );
+      } else {
+        await api.post('/api/collaborations', payload);
+      }
+
+      await loadCollaborations();
+      resetCollaborationForm();
+    } catch (error: any) {
+      setCollaborationError(
+        error.response?.data?.message || 'Failed to save partner.'
+      );
+    } finally {
+      setSavingCollaboration(false);
+    }
+  };
+
+  const handleEditCollaboration = (collaboration: Collaboration) => {
+    setEditingCollaborationId(collaboration.id);
+    setCollaborationForm({
+      name: collaboration.name,
+      description: collaboration.description || '',
+      logoUrl: collaboration.logoUrl || '',
+      websiteUrl: collaboration.websiteUrl || '',
+      date: collaboration.date ? collaboration.date.slice(0, 10) : '',
+      displayOrder:
+        collaboration.displayOrder == null
+          ? ''
+          : String(collaboration.displayOrder),
+    });
+    setCollaborationError(null);
+  };
+
+  const handleDeleteCollaboration = async (id: number) => {
+    if (!confirm('Delete this partner?')) return;
+    try {
+      await api.delete(`/api/collaborations/${id}`);
+      await loadCollaborations();
+    } catch (error: any) {
+      setCollaborationError(
+        error.response?.data?.message || 'Failed to delete partner.'
+      );
     }
   };
 
@@ -1980,6 +2095,236 @@ const Dashboard = () => {
           </div>
         </div>
       </WindowCard>
+      )}
+
+      {activeTab === 'partners' && (
+        <WindowCard title="Partners Manager">
+          <div className="grid gap-6 md:grid-cols-2">
+            <form onSubmit={handleCollaborationSubmit} className="space-y-3">
+              <h2 className="font-semibold text-sm">
+                {editingCollaborationId !== null ? 'Edit Partner' : 'Add Partner'}
+              </h2>
+              {collaborationError && (
+                <p className="text-xs text-red-600">{collaborationError}</p>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium mb-1">Name</label>
+                <input
+                  type="text"
+                  value={collaborationForm.name}
+                  onChange={(e) =>
+                    setCollaborationForm((current) => ({
+                      ...current,
+                      name: e.target.value,
+                    }))
+                  }
+                  className="w-full border border-gray-300 rounded px-2 py-1 text-xs"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium mb-1">
+                  Description (optional)
+                </label>
+                <textarea
+                  value={collaborationForm.description}
+                  onChange={(e) =>
+                    setCollaborationForm((current) => ({
+                      ...current,
+                      description: e.target.value,
+                    }))
+                  }
+                  className="w-full border border-gray-300 rounded px-2 py-1 text-xs min-h-[60px]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium mb-1">
+                  Logo URL (optional)
+                </label>
+                <input
+                  type="url"
+                  value={collaborationForm.logoUrl}
+                  onChange={(e) =>
+                    setCollaborationForm((current) => ({
+                      ...current,
+                      logoUrl: e.target.value,
+                    }))
+                  }
+                  placeholder="https://example.com/logo.png"
+                  className="w-full border border-gray-300 rounded px-2 py-1 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium mb-1">
+                  Website URL (optional)
+                </label>
+                <input
+                  type="url"
+                  value={collaborationForm.websiteUrl}
+                  onChange={(e) =>
+                    setCollaborationForm((current) => ({
+                      ...current,
+                      websiteUrl: e.target.value,
+                    }))
+                  }
+                  placeholder="https://example.com"
+                  className="w-full border border-gray-300 rounded px-2 py-1 text-xs"
+                />
+              </div>
+
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <label className="block text-xs font-medium mb-1">
+                    Collaboration date (optional)
+                  </label>
+                  <input
+                    type="date"
+                    value={collaborationForm.date}
+                    onChange={(e) =>
+                      setCollaborationForm((current) => ({
+                        ...current,
+                        date: e.target.value,
+                      }))
+                    }
+                    className="w-full border border-gray-300 rounded px-2 py-1 text-xs"
+                  />
+                </div>
+                <div className="w-24">
+                  <label className="block text-xs font-medium mb-1">
+                    Display order
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={collaborationForm.displayOrder}
+                    onChange={(e) =>
+                      setCollaborationForm((current) => ({
+                        ...current,
+                        displayOrder: e.target.value,
+                      }))
+                    }
+                    className="w-full border border-gray-300 rounded px-2 py-1 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <PixelButton
+                  type="submit"
+                  label={
+                    savingCollaboration
+                      ? 'Saving...'
+                      : editingCollaborationId !== null
+                        ? 'Update'
+                        : 'Add Partner'
+                  }
+                  className="justify-center flex-1"
+                  disabled={savingCollaboration}
+                />
+                {editingCollaborationId !== null && (
+                  <PixelButton
+                    type="button"
+                    label="Cancel"
+                    className="justify-center flex-1 bg-gray-300 text-black"
+                    onClick={resetCollaborationForm}
+                  />
+                )}
+              </div>
+            </form>
+
+            <div className="space-y-2">
+              <button
+                type="button"
+                className="w-full flex items-center justify-between text-xs font-semibold bg-paper-2 border border-black px-2 py-1"
+                onClick={() =>
+                  setCollaborationsListOpen((current) => !current)
+                }
+              >
+                <span>Existing Partners</span>
+                <span className="text-[10px]">
+                  {collaborationsListOpen ? 'Hide' : 'Show'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={loadCollaborations}
+                disabled={loadingCollaborations}
+                className="text-xs px-2 py-1 border border-black bg-white hover:bg-gray-100 font-semibold"
+              >
+                {loadingCollaborations ? 'Refreshing...' : 'Refresh'}
+              </button>
+
+              {collaborationsListOpen && (
+                <div className="space-y-2 max-h-80 overflow-y-auto">
+                  {loadingCollaborations && (
+                    <p className="text-xs">Loading partners...</p>
+                  )}
+                  {!loadingCollaborations && !collaborations.length && (
+                    <p className="text-xs text-gray-600">No partners yet.</p>
+                  )}
+                  {!loadingCollaborations &&
+                    collaborations.map((collaboration) => (
+                      <div
+                        key={collaboration.id}
+                        className="flex items-start justify-between gap-2 border border-gray-300 rounded px-2 py-1 text-xs bg-white"
+                      >
+                        <div className="flex min-w-0 items-start gap-2">
+                          {collaboration.logoUrl && (
+                            <img
+                              src={resolveImageUrl(collaboration.logoUrl)}
+                              alt=""
+                              className="h-10 w-10 rounded border border-gray-300 object-contain"
+                              onError={(e) => {
+                                e.currentTarget.hidden = true;
+                              }}
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-semibold">{collaboration.name}</p>
+                            {collaboration.date && (
+                              <p className="text-gray-600">
+                                {new Date(collaboration.date).toLocaleDateString()}
+                              </p>
+                            )}
+                            {collaboration.websiteUrl && (
+                              <p className="truncate text-[10px] text-gray-600">
+                                {collaboration.websiteUrl}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 flex-col gap-1">
+                          <button
+                            type="button"
+                            className="underline text-blue-600"
+                            onClick={() =>
+                              handleEditCollaboration(collaboration)
+                            }
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="underline text-red-600"
+                            onClick={() =>
+                              handleDeleteCollaboration(collaboration.id)
+                            }
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </WindowCard>
       )}
 
       {activeTab === 'blogs' && (

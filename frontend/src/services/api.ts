@@ -80,6 +80,18 @@ export type Project = {
   images?: string[];
 };
 
+export type Collaboration = {
+  id: number;
+  name: string;
+  description: string | null;
+  logoUrl: string | null;
+  websiteUrl: string | null;
+  date: string | null;
+  displayOrder: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type Podcast = {
   id: number;
   title: string;
