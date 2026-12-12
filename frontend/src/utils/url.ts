@@ -9,3 +9,19 @@ export const safeExternalUrl = (raw?: string | null): string | undefined => {
     return undefined;
   }
 };
+
+/** HTTPS profile URL on the given site, including subdomains such as www. */
+export const socialProfileUrl = (raw: string | null | undefined, domain: string): string | undefined => {
+  const url = safeExternalUrl(raw);
+  if (!url) return undefined;
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    const site = domain.toLowerCase();
+    if (parsed.protocol !== 'https:') return undefined;
+    if (host !== site && !host.endsWith(`.${site}`)) return undefined;
+    return parsed.toString();
+  } catch {
+    return undefined;
+  }
+};
