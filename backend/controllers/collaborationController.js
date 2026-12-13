@@ -2,7 +2,7 @@ const prisma = require('../prisma/client');
 
 const isOptionalHttpUrl = (value) => {
   if (value == null || value === '') return true;
-  if (typeof value !== 'string') return false;
+  if (typeof value !== 'string' || value.includes(',')) return false;
 
   try {
     const url = new URL(value.trim());
@@ -12,8 +12,30 @@ const isOptionalHttpUrl = (value) => {
   }
 };
 
+const parseImageUrls = (value) => {
+  if (value === undefined) return { images: undefined };
+  if (value == null || value === '') return { images: [] };
+
+  const images = Array.isArray(value)
+    ? value.map((url) => (typeof url === 'string' ? url.trim() : ''))
+    : typeof value === 'string'
+      ? value.split(',').map((url) => url.trim())
+      : null;
+
+  if (!images) return { error: 'Gallery images must be URLs separated by commas.' };
+
+  const filteredImages = images.filter(Boolean);
+  if (!filteredImages.every(isOptionalHttpUrl)) {
+    return {
+      error: 'Gallery image URLs must be valid HTTP or HTTPS URLs.',
+    };
+  }
+
+  return { images: filteredImages };
+};
+
 const getCollaborationData = (body, partial = false) => {
-  const { name, description, logoUrl, websiteUrl, date, displayOrder } = body;
+  const { name, description, logoUrl, images, websiteUrl, date, displayOrder } = body;
 
   if (!partial && (typeof name !== 'string' || !name.trim())) {
     return { error: 'Partner name is required.' };
@@ -27,6 +49,8 @@ const getCollaborationData = (body, partial = false) => {
   if (!isOptionalHttpUrl(logoUrl) || !isOptionalHttpUrl(websiteUrl)) {
     return { error: 'Logo and website URLs must be valid HTTP or HTTPS URLs.' };
   }
+  const parsedImages = parseImageUrls(images);
+  if (parsedImages.error) return { error: parsedImages.error };
 
   let parsedDate;
   if (date !== undefined && date !== null && date !== '') {
@@ -50,7 +74,12 @@ const getCollaborationData = (body, partial = false) => {
       ...(description !== undefined
         ? { description: description?.trim() || null }
         : {}),
-      ...(logoUrl !== undefined ? { logoUrl: logoUrl?.trim() || null } : {}),
+      ...(logoUrl !== undefined
+        ? { logoUrl: logoUrl?.trim() || null }
+        : {}),
+      ...(parsedImages.images !== undefined
+        ? { images: parsedImages.images }
+        : {}),
       ...(websiteUrl !== undefined
         ? { websiteUrl: websiteUrl?.trim() || null }
         : {}),

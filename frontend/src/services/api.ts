@@ -85,6 +85,7 @@ export type Collaboration = {
   name: string;
   description: string | null;
   logoUrl: string | null;
+  images: string[];
   websiteUrl: string | null;
   date: string | null;
   displayOrder: number | null;

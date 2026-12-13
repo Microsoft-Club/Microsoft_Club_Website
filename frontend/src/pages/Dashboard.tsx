@@ -127,6 +127,7 @@ const Dashboard = () => {
     name: '',
     description: '',
     logoUrl: '',
+    imagesText: '',
     websiteUrl: '',
     date: '',
     displayOrder: '',
@@ -386,6 +387,7 @@ const Dashboard = () => {
       name: '',
       description: '',
       logoUrl: '',
+      imagesText: '',
       websiteUrl: '',
       date: '',
       displayOrder: '',
@@ -558,6 +560,10 @@ const Dashboard = () => {
       name: collaborationForm.name.trim(),
       description: collaborationForm.description.trim() || null,
       logoUrl: collaborationForm.logoUrl.trim() || null,
+      images: collaborationForm.imagesText
+        .split(',')
+        .map((url) => url.trim())
+        .filter(Boolean),
       websiteUrl: collaborationForm.websiteUrl.trim() || null,
       date: collaborationForm.date
         ? new Date(`${collaborationForm.date}T00:00:00.000Z`).toISOString()
@@ -594,6 +600,7 @@ const Dashboard = () => {
       name: collaboration.name,
       description: collaboration.description || '',
       logoUrl: collaboration.logoUrl || '',
+      imagesText: (collaboration.images || []).join(', '),
       websiteUrl: collaboration.websiteUrl || '',
       date: collaboration.date ? collaboration.date.slice(0, 10) : '',
       displayOrder:
@@ -2160,6 +2167,24 @@ const Dashboard = () => {
 
               <div>
                 <label className="block text-xs font-medium mb-1">
+                  Gallery image URLs (optional, comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={collaborationForm.imagesText}
+                  onChange={(e) =>
+                    setCollaborationForm((current) => ({
+                      ...current,
+                      imagesText: e.target.value,
+                    }))
+                  }
+                  placeholder="https://example.com/image-1.jpg, https://example.com/image-2.jpg"
+                  className="w-full border border-gray-300 rounded px-2 py-1 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium mb-1">
                   Website URL (optional)
                 </label>
                 <input
@@ -2286,6 +2311,11 @@ const Dashboard = () => {
                           )}
                           <div className="min-w-0">
                             <p className="font-semibold">{collaboration.name}</p>
+                            {collaboration.images?.length > 0 && (
+                              <p className="text-[10px] text-gray-600">
+                                {collaboration.images.length} gallery images
+                              </p>
+                            )}
                             {collaboration.date && (
                               <p className="text-gray-600">
                                 {new Date(collaboration.date).toLocaleDateString()}
