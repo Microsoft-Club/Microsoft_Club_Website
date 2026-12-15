@@ -88,7 +88,7 @@ try {
 ${items
   .map(
     (i) => `    <item>
-      <title>${esc(i.title)}</title>
+      <title>${esc(String(i.title).trim())}</title>
       <link>${esc(i.link)}</link>
       <guid isPermaLink="true">${esc(i.link)}</guid>
       <pubDate>${i.date.toUTCString()}</pubDate>
