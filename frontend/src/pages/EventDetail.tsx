@@ -35,12 +35,9 @@ const buildGoogleCalendarUrl = (event: Event) => {
     details,
     location: event.location || '',
   });
-<<<<<<< HEAD
   if (event.timezone) {
     params.set('ctz', event.timezone);
   }
-=======
->>>>>>> eb43266e4b277cd043c2c3e4a7e821df89f7a1a1
 
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 };

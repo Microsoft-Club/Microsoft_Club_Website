@@ -57,7 +57,6 @@ const sanitizeBlogHtml = (html: string) => {
   return parsed.body.innerHTML;
 };
 
-<<<<<<< HEAD
 const AUTHOR_PLACEHOLDER = '/blog-author-placeholder.svg';
 
 const AuthorByline = ({ blog }: { blog: Blog }) => {
@@ -111,8 +110,6 @@ const AuthorByline = ({ blog }: { blog: Blog }) => {
   );
 };
 
-=======
->>>>>>> eb43266e4b277cd043c2c3e4a7e821df89f7a1a1
 const BlogDetail = () => {
   const params = useParams();
   const idOrSlug = params.idOrSlug ?? null;
@@ -167,16 +164,7 @@ const BlogDetail = () => {
         {!loading && !error && blog && (
           <article className="font-body">
             <div className="bg-[#fef9c3] border-retro border-black rounded-retro shadow-retro p-5 md:p-6">
-<<<<<<< HEAD
               <AuthorByline blog={blog} />
-=======
-              <p className="text-xs text-gray-800 mb-3">
-                By {blog.author} •{' '}
-                {blog.createdAt
-                  ? new Date(blog.createdAt).toLocaleDateString()
-                  : '—'}
-              </p>
->>>>>>> eb43266e4b277cd043c2c3e4a7e821df89f7a1a1
               {blog.tags && blog.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1 mb-4">
                   {blog.tags.map((t) => (
