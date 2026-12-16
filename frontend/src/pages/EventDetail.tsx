@@ -16,8 +16,10 @@ const formatCalendarDate = (date: Date) => {
 
 const buildGoogleCalendarUrl = (event: Event) => {
   const start = new Date(event.date);
-  const end = new Date(start);
-  end.setUTCDate(end.getUTCDate() + 1);
+  const end = event.endDate ? new Date(event.endDate) : new Date(start);
+  if (!event.endDate) {
+    end.setUTCDate(end.getUTCDate() + 1);
+  }
 
   const details = [
     event.description,
@@ -33,6 +35,9 @@ const buildGoogleCalendarUrl = (event: Event) => {
     details,
     location: event.location || '',
   });
+  if (event.timezone) {
+    params.set('ctz', event.timezone);
+  }
 
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 };
