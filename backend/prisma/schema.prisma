@@ -84,6 +84,7 @@ model Collaboration {
   description  String?
   logoUrl      String?
   images       String[] @default([])
+  partneredEvents String[] @default([])
   websiteUrl   String?
   date         DateTime?
   displayOrder Int?

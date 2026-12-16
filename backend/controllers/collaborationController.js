@@ -34,8 +34,34 @@ const parseImageUrls = (value) => {
   return { images: filteredImages };
 };
 
+const parsePartneredEvents = (value) => {
+  if (value === undefined) return { partneredEvents: undefined };
+  if (value == null || value === '') return { partneredEvents: [] };
+
+  const events = Array.isArray(value)
+    ? value.map((event) => (typeof event === 'string' ? event.trim() : null))
+    : typeof value === 'string'
+      ? value.split(',').map((event) => event.trim())
+      : null;
+
+  if (!events || events.some((event) => event === null)) {
+    return { error: 'Partnered events must be text separated by commas.' };
+  }
+
+  return { partneredEvents: events.filter(Boolean) };
+};
+
 const getCollaborationData = (body, partial = false) => {
-  const { name, description, logoUrl, images, websiteUrl, date, displayOrder } = body;
+  const {
+    name,
+    description,
+    logoUrl,
+    images,
+    partneredEvents,
+    websiteUrl,
+    date,
+    displayOrder,
+  } = body;
 
   if (!partial && (typeof name !== 'string' || !name.trim())) {
     return { error: 'Partner name is required.' };
@@ -51,6 +77,10 @@ const getCollaborationData = (body, partial = false) => {
   }
   const parsedImages = parseImageUrls(images);
   if (parsedImages.error) return { error: parsedImages.error };
+  const parsedPartneredEvents = parsePartneredEvents(partneredEvents);
+  if (parsedPartneredEvents.error) {
+    return { error: parsedPartneredEvents.error };
+  }
 
   let parsedDate;
   if (date !== undefined && date !== null && date !== '') {
@@ -79,6 +109,9 @@ const getCollaborationData = (body, partial = false) => {
         : {}),
       ...(parsedImages.images !== undefined
         ? { images: parsedImages.images }
+        : {}),
+      ...(parsedPartneredEvents.partneredEvents !== undefined
+        ? { partneredEvents: parsedPartneredEvents.partneredEvents }
         : {}),
       ...(websiteUrl !== undefined
         ? { websiteUrl: websiteUrl?.trim() || null }

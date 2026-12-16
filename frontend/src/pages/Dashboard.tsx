@@ -128,6 +128,7 @@ const Dashboard = () => {
     description: '',
     logoUrl: '',
     imagesText: '',
+    partneredEventsText: '',
     websiteUrl: '',
     date: '',
     displayOrder: '',
@@ -388,6 +389,7 @@ const Dashboard = () => {
       description: '',
       logoUrl: '',
       imagesText: '',
+      partneredEventsText: '',
       websiteUrl: '',
       date: '',
       displayOrder: '',
@@ -564,6 +566,10 @@ const Dashboard = () => {
         .split(',')
         .map((url) => url.trim())
         .filter(Boolean),
+      partneredEvents: collaborationForm.partneredEventsText
+        .split(',')
+        .map((event) => event.trim())
+        .filter(Boolean),
       websiteUrl: collaborationForm.websiteUrl.trim() || null,
       date: collaborationForm.date
         ? new Date(`${collaborationForm.date}T00:00:00.000Z`).toISOString()
@@ -601,6 +607,7 @@ const Dashboard = () => {
       description: collaboration.description || '',
       logoUrl: collaboration.logoUrl || '',
       imagesText: (collaboration.images || []).join(', '),
+      partneredEventsText: (collaboration.partneredEvents || []).join(', '),
       websiteUrl: collaboration.websiteUrl || '',
       date: collaboration.date ? collaboration.date.slice(0, 10) : '',
       displayOrder:
@@ -2179,6 +2186,24 @@ const Dashboard = () => {
                     }))
                   }
                   placeholder="https://example.com/image-1.jpg, https://example.com/image-2.jpg"
+                  className="w-full border border-gray-300 rounded px-2 py-1 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium mb-1">
+                  Partnered events (optional, comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={collaborationForm.partneredEventsText}
+                  onChange={(e) =>
+                    setCollaborationForm((current) => ({
+                      ...current,
+                      partneredEventsText: e.target.value,
+                    }))
+                  }
+                  placeholder="Event one, Event two"
                   className="w-full border border-gray-300 rounded px-2 py-1 text-xs"
                 />
               </div>

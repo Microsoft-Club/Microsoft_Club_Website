@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Seo from '../components/Seo';
 import LoadState from '../components/board/LoadState';
 import PixelButton from '../components/PixelButton';
+import SearchFilter from '../components/SearchFilter';
 import WindowCard from '../components/WindowCard';
 import WindowControls from '../components/desktop/WindowControls';
 import { useApiList } from '../hooks/useApiList';
@@ -152,6 +153,7 @@ const PartnerImageCarousel = ({ partner }: { partner: Collaboration }) => {
 const Partners = () => {
   const { items, status, retry } =
     useApiList<Collaboration>('/api/collaborations');
+  const [searchTerm, setSearchTerm] = useState('');
   const [expandedDescriptions, setExpandedDescriptions] = useState<Set<number>>(
     () => new Set()
   );
@@ -166,6 +168,17 @@ const Partners = () => {
           (a.date ? new Date(a.date).getTime() : 0);
       }),
     [items]
+  );
+  const query = searchTerm.trim().toLowerCase();
+  const filteredPartners = partners.filter((partner) =>
+    [
+      partner.name,
+      partner.description || '',
+      ...(partner.partneredEvents || []),
+    ]
+      .join(' ')
+      .toLowerCase()
+      .includes(query)
   );
 
   return (
@@ -194,6 +207,13 @@ const Partners = () => {
             We’re grateful to the organizations and collaborators who support
             Microsoft Club GIKI and our community.
           </p>
+          <SearchFilter
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder="Search partners"
+            label="Search partners"
+            className="w-full !max-w-none"
+          />
         </div>
       </section>
 
@@ -208,24 +228,28 @@ const Partners = () => {
         </section>
       )}
 
-      {status === 'ready' && partners.length === 0 && (
+      {status === 'ready' && filteredPartners.length === 0 && (
         <section className="win">
           <div className="win-bar win-bar--coral">
             <p className="win-title">partners — 0 results</p>
             <WindowControls />
           </div>
           <div className="win-body">
-            <p className="m-0 text-sm">Partner information will appear here soon.</p>
+            <p className="m-0 text-sm">
+              {partners.length === 0
+                ? 'Partner information will appear here soon.'
+                : 'No partners match your search.'}
+            </p>
           </div>
         </section>
       )}
 
-      {status === 'ready' && partners.length > 0 && (
+      {status === 'ready' && filteredPartners.length > 0 && (
         <div
           className="grid-layout"
           style={{ alignItems: 'stretch', gridAutoRows: '1fr' }}
         >
-          {partners.map((partner, index) => {
+          {filteredPartners.map((partner, index) => {
             const website = safeExternalUrl(partner.websiteUrl);
             const description = partner.description || '';
             const isExpanded = expandedDescriptions.has(partner.id);
@@ -239,7 +263,11 @@ const Partners = () => {
             return (
               <WindowCard
                 key={partner.id}
-                title="Partner"
+                title={
+                  partner.partneredEvents?.[0]
+                    ? `Partnered at ${partner.partneredEvents[0]}`
+                    : 'Partner'
+                }
                 titleBg={TONES[index % TONES.length]}
                 className="flex h-full flex-col"
                 bodyClassName="flex flex-1 flex-col"
@@ -265,6 +293,18 @@ const Partners = () => {
                   <p className="mt-4 whitespace-pre-wrap text-sm leading-6">
                     {displayedDescription}
                   </p>
+                )}
+                {isExpanded && partner.partneredEvents?.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {partner.partneredEvents.map((event, eventIndex) => (
+                      <span
+                        key={`${event}-${eventIndex}`}
+                        className="border border-black bg-lime px-2 py-1 text-xs font-semibold"
+                      >
+                        {event}
+                      </span>
+                    ))}
+                  </div>
                 )}
                 {(hasLongDescription || website) && (
                   <div className="mt-auto flex flex-row items-stretch gap-3 pt-4">
