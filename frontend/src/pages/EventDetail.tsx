@@ -6,6 +6,42 @@ import Seo from '../components/Seo';
 import { api } from '../services/api';
 import type { Event } from '../services/api';
 
+const formatCalendarDate = (date: Date) => {
+  const pad = (value: number) => String(value).padStart(2, '0');
+
+  return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(
+    date.getUTCDate()
+  )}`;
+};
+
+const buildGoogleCalendarUrl = (event: Event) => {
+  const start = new Date(event.date);
+  const end = event.endDate ? new Date(event.endDate) : new Date(start);
+  if (!event.endDate) {
+    end.setUTCDate(end.getUTCDate() + 1);
+  }
+
+  const details = [
+    event.description,
+    event.registrationLink ? `Register: ${event.registrationLink}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: event.title,
+    dates: `${formatCalendarDate(start)}/${formatCalendarDate(end)}`,
+    details,
+    location: event.location || '',
+  });
+  if (event.timezone) {
+    params.set('ctz', event.timezone);
+  }
+
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+};
+
 const EventDetail = () => {
   const params = useParams();
   const idOrSlug = params.idOrSlug ?? null;
@@ -142,6 +178,16 @@ const EventDetail = () => {
               <Link to="/events" className="pixel-button">
                 All Events
               </Link>
+              {isUpcoming && (
+                <a
+                  href={buildGoogleCalendarUrl(event)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pixel-button bg-yellow-300"
+                >
+                  Add to calendar
+                </a>
+              )}
             </div>
           </article>
         )}

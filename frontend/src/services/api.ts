@@ -49,6 +49,8 @@ export type Event = {
   title: string;
   description: string;
   date: string;
+  endDate?: string | null;
+  timezone?: string | null;
   type: 'upcoming' | 'past';
   images?: string[];
   speakers?: string[];
