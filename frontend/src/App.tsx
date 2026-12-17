@@ -17,6 +17,9 @@ import Taskbar from './components/desktop/Taskbar';
 import BootIntro, { shouldPlayIntro } from './components/desktop/BootIntro';
 import Contact from './pages/Contact';
 import WorkWithUs from './pages/WorkWithUs';
+import Hacksummer from './pages/Hacksummer';
+import CodeTillSehri from './pages/CodeTillSehri';
+import Micathon from './pages/Micathon';
 import PhoneAppBar from './components/phone/PhoneAppBar';
 import PhoneDock from './components/phone/PhoneDock';
 import { useIsPhone } from './hooks/useIsPhone';
@@ -48,6 +51,9 @@ const App = () => {
         <main id="main" className="desk-stage" tabIndex={-1}>
           <Suspense fallback={<p className="win win-body">Opening window…</p>}>
             <Routes>
+              <Route path="/programs/hacksummer" element={<Hacksummer />} />
+              <Route path="/programs/code-till-sehri" element={<CodeTillSehri />} />
+              <Route path="/programs/micathon" element={<Micathon />} />
               <Route path="/" element={<Home />} />
               <Route path="/inductions" element={<Inductions />} />
               <Route path="/waiting-list" element={<Inductions />} />
