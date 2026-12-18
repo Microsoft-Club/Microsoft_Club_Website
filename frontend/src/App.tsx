@@ -5,6 +5,7 @@ import Events from './pages/Events';
 import EventDetail from './pages/EventDetail';
 import Members from './pages/Members';
 import Projects from './pages/Projects';
+import Partners from './pages/Partners';
 import Podcasts from './pages/Podcasts';
 import PodcastDetail from './pages/PodcastDetail';
 import Blogs from './pages/Blogs';
@@ -62,6 +63,7 @@ const App = () => {
               <Route path="/events/:idOrSlug" element={<EventDetail />} />
               <Route path="/members" element={<Members />} />
               <Route path="/projects" element={<Projects />} />
+              <Route path="/partners" element={<Partners />} />
               <Route path="/podcasts" element={<Podcasts />} />
               <Route path="/podcasts/:id" element={<PodcastDetail />} />
               <Route path="/blogs" element={<Blogs />} />
