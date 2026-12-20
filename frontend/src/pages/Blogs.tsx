@@ -43,7 +43,12 @@ const Blogs = () => {
         description="Articles and insights from Microsoft Club GIKI members on tech, community, and campus life."
         path="/blogs"
       />
-      <h1 className="font-display text-sm md:text-base mb-2">Blogs</h1>
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <h1 className="font-display text-sm md:text-base">Blogs</h1>
+        <Link to="/blogs/submit" className="underline text-sm font-semibold">
+          Write a blog
+        </Link>
+      </div>
       <SearchFilter value={searchTerm} onChange={setSearchTerm} placeholder="Search blogs" label="Search blogs" />
       {loading && <p className="text-sm">Loading blogs...</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
