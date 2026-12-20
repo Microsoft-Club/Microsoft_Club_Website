@@ -25,6 +25,8 @@ import PhoneDock from './components/phone/PhoneDock';
 import { useIsPhone } from './hooks/useIsPhone';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+// Lazy so the rich-text editor only loads on this page.
+const SubmitBlog = lazy(() => import('./pages/SubmitBlog'));
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
@@ -65,6 +67,7 @@ const App = () => {
               <Route path="/podcasts" element={<Podcasts />} />
               <Route path="/podcasts/:id" element={<PodcastDetail />} />
               <Route path="/blogs" element={<Blogs />} />
+              <Route path="/blogs/submit" element={<SubmitBlog />} />
               <Route path="/blogs/:idOrSlug" element={<BlogDetail />} />
               <Route path="/work-with-us" element={<WorkWithUs />} />
               <Route path="/contact" element={<Contact />} />

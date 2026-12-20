@@ -5,11 +5,16 @@ const {
   getBlogs,
   getBlogById,
   createBlog,
+  submitBlog,
+  getPendingBlogs,
+  approveBlog,
+  rejectBlog,
   updateBlog,
   deleteBlog,
 } = require('../controllers/blogController');
 const authMiddleware = require('../middleware/authMiddleware');
 const { requireRole } = require('../middleware/authMiddleware');
+const rateLimit = require('../middleware/rateLimit');
 
 const router = express.Router();
 
@@ -39,7 +44,19 @@ const handleUpload = (field) => (req, res, next) => {
   });
 };
 
+const submitLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: 'Too many submissions. Please try again in an hour.',
+});
+
 router.get('/', getBlogs);
+// Public: members submit posts for review (saved as Pending).
+router.post('/submit', submitLimit, handleUpload('image'), submitBlog);
+// Admin review queue. Keep these above '/:id' so "pending" isn't read as an id.
+router.get('/pending', authMiddleware, requireRole('Marketing'), getPendingBlogs);
+router.patch('/:id/approve', authMiddleware, requireRole('Marketing'), approveBlog);
+router.patch('/:id/reject', authMiddleware, requireRole('Marketing'), rejectBlog);
 router.post(
   '/:id/author-image',
   authMiddleware,

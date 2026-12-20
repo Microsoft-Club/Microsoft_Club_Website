@@ -102,6 +102,8 @@ export type Blog = {
   instagramUrl: string | null;
   linkedinUrl: string | null;
   slug?: string | null;
+  status?: 'Pending' | 'Published' | 'Rejected';
+  submitterEmail?: string | null;
 };
 
 export type WaitingListEntry = {
