@@ -137,6 +137,9 @@ const Dashboard = () => {
   const [membersListOpen, setMembersListOpen] = useState(true);
   const [projectsListOpen, setProjectsListOpen] = useState(true);
   const [blogsListOpen, setBlogsListOpen] = useState(true);
+  const [pendingBlogs, setPendingBlogs] = useState<Blog[]>([]);
+  const [loadingPendingBlogs, setLoadingPendingBlogs] = useState(false);
+  const [reviewingBlogId, setReviewingBlogId] = useState<number | null>(null);
 
   // Inductions Waiting List state
   const [waitingList, setWaitingList] = useState<WaitingListEntry[]>([]);
@@ -250,7 +253,10 @@ const Dashboard = () => {
     if (canAccess('podcasts')) loadPodcasts();
     if (canAccess('members')) loadMembers();
     if (canAccess('projects')) loadProjects();
-    if (canAccess('blogs')) loadBlogs();
+    if (canAccess('blogs')) {
+      loadBlogs();
+      loadPendingBlogs();
+    }
   }, []);
 
 
@@ -299,6 +305,33 @@ const Dashboard = () => {
       setBlogError('Failed to load blogs.');
     } finally {
       setLoadingBlogs(false);
+    }
+  };
+
+  const loadPendingBlogs = async () => {
+    setLoadingPendingBlogs(true);
+    try {
+      const res = await api.get<Blog[]>('/api/blogs/pending');
+      setPendingBlogs(res.data);
+    } catch {
+      setBlogError('Failed to load pending submissions.');
+    } finally {
+      setLoadingPendingBlogs(false);
+    }
+  };
+
+  const handleReviewBlog = async (id: number, action: 'approve' | 'reject') => {
+    if (action === 'reject' && !confirm('Reject this submission? It will not be published.')) return;
+    setReviewingBlogId(id);
+    setBlogError(null);
+    try {
+      await api.patch(`/api/blogs/${id}/${action}`);
+      if (editingBlogId === id) resetBlogForm();
+      await Promise.all([loadBlogs(), loadPendingBlogs()]);
+    } catch {
+      setBlogError(`Failed to ${action} submission.`);
+    } finally {
+      setReviewingBlogId(null);
     }
   };
 
@@ -417,7 +450,7 @@ const Dashboard = () => {
         await api.post('/api/blogs', payload);
       }
 
-      await loadBlogs();
+      await Promise.all([loadBlogs(), loadPendingBlogs()]);
       resetBlogForm();
     } catch {
       setBlogError('Failed to save blog.');
@@ -2073,6 +2106,66 @@ const Dashboard = () => {
           </form>
 
           <div className="space-y-2">
+            <div className="space-y-2">
+              <p className="text-xs font-semibold bg-yellow border border-black px-2 py-1">
+                Pending submissions ({pendingBlogs.length})
+              </p>
+              {loadingPendingBlogs && <p className="text-xs">Loading submissions...</p>}
+              {!loadingPendingBlogs && !pendingBlogs.length && (
+                <p className="text-xs text-gray-600">No posts waiting for review.</p>
+              )}
+              {!loadingPendingBlogs && pendingBlogs.length > 0 && (
+                <div className="space-y-2 max-h-80 overflow-y-auto">
+                  {pendingBlogs.map((blog) => {
+                    const text = blog.content.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+                    const busy = reviewingBlogId === blog.id;
+                    return (
+                      <div
+                        key={blog.id}
+                        className="border border-gray-300 rounded px-2 py-1 text-xs bg-white space-y-1"
+                      >
+                        <p className="font-semibold">{blog.title}</p>
+                        <p className="text-gray-600">
+                          {blog.author}
+                          {blog.submitterEmail ? ` · ${blog.submitterEmail}` : ''}
+                        </p>
+                        <p className="text-[10px] text-gray-500">
+                          Submitted {new Date(blog.createdAt).toLocaleString()}
+                        </p>
+                        <p>{text.length > 240 ? `${text.slice(0, 240)}...` : text}</p>
+                        <div className="flex gap-3 pt-1">
+                          <button
+                            type="button"
+                            className="underline text-green-700 disabled:opacity-50"
+                            disabled={busy}
+                            onClick={() => handleReviewBlog(blog.id, 'approve')}
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            className="underline text-blue-600"
+                            disabled={busy}
+                            onClick={() => handleEditBlog(blog)}
+                          >
+                            Edit first
+                          </button>
+                          <button
+                            type="button"
+                            className="underline text-red-600 disabled:opacity-50"
+                            disabled={busy}
+                            onClick={() => handleReviewBlog(blog.id, 'reject')}
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               className="w-full flex items-center justify-between text-xs font-semibold bg-paper-2 border border-black px-2 py-1"

@@ -2,6 +2,18 @@ const prisma = require('../prisma/client');
 const { uploadBufferToR2 } = require('../services/r2Service');
 
 const DEFAULT_AUTHOR_IMAGE = '/blog-author-placeholder.svg';
+const PUBLISHED = 'Published';
+const PENDING = 'Pending';
+const REJECTED = 'Rejected';
+
+// Limits for member submissions (admins aren't limited).
+const MAX_SUBMISSION_TITLE = 200;
+const MAX_SUBMISSION_AUTHOR = 100;
+const MAX_SUBMISSION_CONTENT = 100000;
+const MAX_SUBMISSION_TAGS = 10;
+
+const isEmail = (value) =>
+  typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
 const slugify = (value) =>
   String(value || '')
@@ -156,6 +168,7 @@ const uploadBlogAuthorImage = async (req, res) => {
 const getBlogs = async (req, res) => {
   try {
     const blogs = await prisma.blog.findMany({
+      where: { status: PUBLISHED },
       orderBy: { createdAt: 'desc' },
     });
     res.json(blogs);
@@ -173,7 +186,8 @@ const getBlogById = async (req, res) => {
       Number.isInteger(numericId) && String(numericId) === id
         ? await prisma.blog.findUnique({ where: { id: numericId } })
         : await prisma.blog.findUnique({ where: { slug: id } });
-    if (!blog) {
+    // Pending and rejected posts stay hidden from the public.
+    if (!blog || blog.status !== PUBLISHED) {
       return res.status(404).json({ message: 'Blog not found' });
     }
     res.json(blog);
@@ -183,8 +197,9 @@ const getBlogById = async (req, res) => {
   }
 };
 
-const createBlog = async (req, res) => {
-  try {
+// Validates a new post from req.body / req.file.
+// Returns { status, message } on error, or { data } ready for prisma.blog.create.
+const buildNewBlogData = async (req) => {
     const { title, content, author, tags, instagramUrl, linkedinUrl, authorImage, slug } =
       req.body || {};
 
@@ -200,18 +215,17 @@ const createBlog = async (req, res) => {
       typeof author !== 'string' ||
       !author.trim()
     ) {
-      return res.status(400).json({
-        message: 'Title, content, and author are required.',
-      });
+      return { status: 400, message: 'Title, content, and author are required.' };
     }
 
     const instagram = optionalSocialUrl(instagramUrl, 'instagram.com');
     const linkedin = optionalSocialUrl(linkedinUrl, 'linkedin.com');
 
     if (instagram === false || linkedin === false) {
-      return res.status(400).json({
+      return {
+        status: 400,
         message: 'Instagram and LinkedIn links must be valid HTTPS profile URLs.',
-      });
+      };
     }
 
     let authorImageUrl;
@@ -228,17 +242,16 @@ const createBlog = async (req, res) => {
       authorImageUrl = getUploadedImageUrl(result);
 
       if (!authorImageUrl) {
-        return res.status(503).json({
+        return {
+          status: 503,
           message: 'Image upload requires Cloudflare R2, or enable local uploads for development.',
-        });
+        };
       }
     } else {
       authorImageUrl = normalizeAuthorImage(authorImage);
 
       if (authorImageUrl === false) {
-        return res.status(400).json({
-          message: 'Provide a valid HTTP or HTTPS author image URL.',
-        });
+        return { status: 400, message: 'Provide a valid HTTP or HTTPS author image URL.' };
       }
     }
 
@@ -250,7 +263,7 @@ const createBlog = async (req, res) => {
 
     const resolvedSlug = await resolveSlug({ slug, title });
 
-    const blog = await prisma.blog.create({
+    return {
       data: {
         title,
         content,
@@ -261,6 +274,19 @@ const createBlog = async (req, res) => {
         tags: tagsArr,
         slug: resolvedSlug,
       },
+    };
+};
+
+// Admin-created posts go live straight away.
+const createBlog = async (req, res) => {
+  try {
+    const built = await buildNewBlogData(req);
+    if (!built.data) {
+      return res.status(built.status).json({ message: built.message });
+    }
+
+    const blog = await prisma.blog.create({
+      data: { ...built.data, status: PUBLISHED },
     });
 
     return res.status(201).json(blog);
@@ -269,6 +295,100 @@ const createBlog = async (req, res) => {
     return res.status(400).json({ message: 'Invalid data', error: error.message });
   }
 };
+
+// Public: a member submits a post. It stays hidden until an admin approves it.
+const submitBlog = async (req, res) => {
+  try {
+    const { title, author, content, tags, submitterEmail } = req.body || {};
+
+    if (!isEmail(submitterEmail)) {
+      return res.status(400).json({ message: 'Please enter a valid email address.' });
+    }
+
+    if (
+      (typeof title === 'string' && title.trim().length > MAX_SUBMISSION_TITLE) ||
+      (typeof author === 'string' && author.trim().length > MAX_SUBMISSION_AUTHOR) ||
+      (typeof content === 'string' && content.length > MAX_SUBMISSION_CONTENT)
+    ) {
+      return res.status(400).json({ message: 'Your post is too long.' });
+    }
+
+    // Members can't choose the slug; it comes from the title.
+    req.body = { ...req.body, slug: undefined };
+
+    const built = await buildNewBlogData(req);
+    if (!built.data) {
+      return res.status(built.status).json({ message: built.message });
+    }
+
+    await prisma.blog.create({
+      data: {
+        ...built.data,
+        title: built.data.title.trim(),
+        author: built.data.author.trim(),
+        tags: built.data.tags.slice(0, MAX_SUBMISSION_TAGS),
+        submitterEmail: submitterEmail.trim(),
+        status: PENDING,
+      },
+    });
+
+    return res.status(201).json({
+      message: 'Thanks! Your post was submitted and will appear once an admin approves it.',
+    });
+  } catch (error) {
+    console.error('Submit blog error:', error);
+    return res.status(400).json({ message: 'Could not submit your post.' });
+  }
+};
+
+// Admin: posts waiting for review, oldest first.
+const getPendingBlogs = async (req, res) => {
+  try {
+    const blogs = await prisma.blog.findMany({
+      where: { status: PENDING },
+      orderBy: { createdAt: 'asc' },
+    });
+    res.json(blogs);
+  } catch (error) {
+    console.error('Get pending blogs error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const setBlogStatus = (status) => async (req, res) => {
+  const blogId = Number(req.params.id);
+
+  if (!Number.isSafeInteger(blogId) || blogId <= 0) {
+    return res.status(400).json({ message: 'Invalid blog ID.' });
+  }
+
+  try {
+    const existing = await prisma.blog.findUnique({
+      where: { id: blogId },
+      select: { id: true },
+    });
+    if (!existing) {
+      return res.status(404).json({ message: 'Blog not found.' });
+    }
+
+    const blog = await prisma.blog.update({
+      where: { id: blogId },
+      data: {
+        status,
+        reviewedAt: new Date(),
+        // Date an approved post by when it went live, not when it was submitted.
+        ...(status === PUBLISHED ? { createdAt: new Date() } : {}),
+      },
+    });
+    return res.json(blog);
+  } catch (error) {
+    console.error('Review blog error:', error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const approveBlog = setBlogStatus(PUBLISHED);
+const rejectBlog = setBlogStatus(REJECTED);
 
 const updateBlog = async (req, res) => {
   const { id } = req.params;
@@ -358,6 +478,10 @@ module.exports = {
   getBlogs,
   getBlogById,
   createBlog,
+  submitBlog,
+  getPendingBlogs,
+  approveBlog,
+  rejectBlog,
   updateBlog,
   deleteBlog,
 };

@@ -78,6 +78,12 @@ model Podcast {
   updatedAt   DateTime @updatedAt
 }
 
+enum BlogStatus {
+  Pending
+  Published
+  Rejected
+}
+
 model Blog {
   id          Int      @id @default(autoincrement())
   title       String
@@ -90,6 +96,12 @@ model Blog {
   instagramUrl String?
   linkedinUrl  String?
   slug         String?  @unique
+  // Admin-created posts are Published; member submissions start as Pending.
+  status         BlogStatus @default(Published)
+  submitterEmail String?
+  reviewedAt     DateTime?
+
+  @@index([status])
 }
 
 model WaitingListEntry {
