@@ -15,7 +15,8 @@ export type ArtName =
   | 'floppy'
   | 'trash'
   | 'warning'
-  | 'envelope';
+  | 'envelope'
+  | 'share';
 
 const art: Record<ArtName, ReactElement> = {
   globe: (
@@ -127,6 +128,15 @@ const art: Record<ArtName, ReactElement> = {
       <path d="M32 8 58 54H6z" fill="#F1C40F" {...S} />
       <path d="M32 24v16" stroke="#000" strokeWidth="5" strokeLinecap="round" />
       <circle cx="32" cy="47" r="3" fill="#000" />
+    </>
+  ),
+  share: (
+    <>
+      <path d="m22 32 19-13M22 32l19 13" fill="none" stroke="#000" strokeWidth="5" strokeLinecap="round" />
+      <path d="m22 32 19-13M22 32l19 13" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="16" cy="32" r="9" fill="#3498DB" {...S} />
+      <circle cx="47" cy="13" r="9" fill="#BADA55" {...S} />
+      <circle cx="47" cy="51" r="9" fill="#F1C40F" {...S} />
     </>
   ),
 };

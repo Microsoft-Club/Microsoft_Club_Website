@@ -7,6 +7,7 @@ export type DashboardTab =
   | 'podcasts'
   | 'members'
   | 'projects'
+  | 'partners'
   | 'blogs';
 
 export const TOKEN_KEY = 'mcg_admin_token';
@@ -14,10 +15,10 @@ export const TOKEN_KEY = 'mcg_admin_token';
 // Which tabs each role can open. "General" (overall admin) gets everything.
 export const ROLE_TABS: Record<AdminRole, DashboardTab[]> = {
   Logikal: ['podcasts'],
-  Marketing: ['events', 'members', 'blogs'],
+  Marketing: ['events', 'members', 'partners', 'blogs'],
   Inductions: ['waitingList'],
   Dev: ['projects'],
-  General: ['waitingList', 'events', 'podcasts', 'members', 'projects', 'blogs'],
+  General: ['waitingList', 'events', 'podcasts', 'members', 'projects', 'partners', 'blogs'],
 };
 
 export const TAB_LABELS: Record<DashboardTab, string> = {
@@ -26,6 +27,7 @@ export const TAB_LABELS: Record<DashboardTab, string> = {
   podcasts: 'Podcasts',
   members: 'Members',
   projects: 'Projects',
+  partners: 'Partners',
   blogs: 'Blogs',
 };
 

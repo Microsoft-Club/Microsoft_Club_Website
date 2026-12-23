@@ -25,6 +25,7 @@ const TONES: Record<string, PhoneTone> = {
   '/events': 'lime',
   '/members': 'yellow',
   '/projects': 'blue',
+  '/partners': 'lime',
   '/podcasts': 'coral',
   '/blogs': 'navy',
   '/work-with-us': 'yellow',
@@ -39,7 +40,7 @@ export const dockApps: PhoneApp[] = DOCK_PATHS.map((to) => withTone(byPath(to)))
 
 /** Apps listed in the dock's More sheet. */
 export const moreApps: PhoneApp[] = [
-  ...['/inductions', '/podcasts', '/blogs', '/work-with-us'].map((to) => withTone(byPath(to))),
+  ...['/inductions', '/partners', '/podcasts', '/blogs', '/work-with-us'].map((to) => withTone(byPath(to))),
   mailApp,
 ];
 
