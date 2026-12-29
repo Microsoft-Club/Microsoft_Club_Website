@@ -44,6 +44,12 @@ const routes = [
       'Explore projects built by Microsoft Club GIKI members across web, AI, cloud, and more.',
   },
   {
+    path: 'partners',
+    title: 'Partners',
+    description:
+      'Organizations and collaborators who have worked with Microsoft Club GIKI.',
+  },
+  {
     path: 'podcasts',
     title: 'Logikal Podcast',
     description:
