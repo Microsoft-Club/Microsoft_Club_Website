@@ -3,11 +3,12 @@ type SearchFilterProps = {
   onChange: (value: string) => void;
   placeholder: string;
   label: string;
+  className?: string;
 };
 
 /** Shared search box for the events, blogs, and projects lists. */
-const SearchFilter = ({ value, onChange, placeholder, label }: SearchFilterProps) => (
-  <label className="list-search">
+const SearchFilter = ({ value, onChange, placeholder, label, className = '' }: SearchFilterProps) => (
+  <label className={`list-search ${className}`}>
     <span className="sr-only">{label}</span>
     <i className="icon-magnifier" aria-hidden="true" />
     <input

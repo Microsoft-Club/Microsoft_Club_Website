@@ -22,6 +22,7 @@ export const desktopApps: DesktopApp[] = [
   { to: '/events', label: 'Events', file: 'events.cal', art: 'calendar', icon: 'icon-calendar' },
   { to: '/members', label: 'Members', file: 'members', art: 'idcard', icon: 'icon-users' },
   { to: '/projects', label: 'Projects', file: 'projects', art: 'folder', icon: 'icon-rocket' },
+  { to: '/partners', label: 'Partners', file: 'partners', art: 'share', icon: 'icon-share-alt' },
   { to: '/podcasts', label: 'Podcasts', file: 'logikal.mp3', art: 'music', icon: 'icon-microphone' },
   { to: '/blogs', label: 'Blogs', file: 'blogs.txt', art: 'docs', icon: 'icon-note' },
   { to: '/work-with-us', label: 'Work with us', file: 'partner.exe', art: 'clip', icon: 'icon-briefcase' },
