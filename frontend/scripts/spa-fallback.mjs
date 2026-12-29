@@ -56,6 +56,12 @@ const routes = [
       'Articles and insights from Microsoft Club GIKI members on tech, community, and campus life.',
   },
   {
+    path: 'blogs/submit',
+    title: 'Submit a Blog',
+    description:
+      'Write a blog post for Microsoft Club GIKI. Posts go live once an admin approves them.',
+  },
+  {
     path: 'inductions',
     title: 'Inductions 2026',
     description:
