@@ -8,6 +8,8 @@ const getHomeFeed = async (_req, res) => {
           orderBy: { date: 'desc' },
         }),
         prisma.blog.findFirst({
+          where: { status: 'Published' },
+          omit: { submitterEmail: true, reviewedAt: true },
           orderBy: { createdAt: 'desc' },
         }),
         prisma.project.findFirst({
